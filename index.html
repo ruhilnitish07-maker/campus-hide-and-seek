@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Campus Hide & Seek</title>
+<style>
+:root{--bg:#0f1220;--card:#1a1f36;--tx:#f2f4ff;--mu:#9aa3c7;--ac:#7c5cff;--ok:#2ecc8f;--bad:#ff5d73;--warn:#ffb84d}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0,#241b57 0,var(--bg) 45%);color:var(--tx);font:16px system-ui,sans-serif;min-height:100vh;display:flex;justify-content:center}
+#app{width:100%;max-width:440px;padding:18px 18px 60px;position:relative;z-index:1}
+#fx{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+h1{font-size:26px;margin:6px 0 2px}h2{margin:0 0 10px;font-size:18px}.mu{color:var(--mu)}.c{text-align:center}
+.card{background:linear-gradient(145deg,rgba(40,46,82,.84),rgba(22,26,48,.84));-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.08);border-radius:20px;padding:16px;margin:14px 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 2px 0 #0007,0 14px 30px #000a}
+input,select{width:100%;padding:13px;border-radius:12px;border:1px solid #333b66;background:#0f1220;color:var(--tx);font-size:16px;margin:6px 0}
+button{width:100%;padding:14px;border:0;border-radius:12px;background:linear-gradient(135deg,#7c5cff,#5a8bff);color:#fff;font-size:16px;font-weight:700;margin:8px 0 12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 5px 0 #4a35b8,0 12px 18px #0008;transition:transform .08s,box-shadow .08s}
+button:active{transform:translateY(4px);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 1px 0 #4a35b8,0 4px 8px #0008}button.alt{background:linear-gradient(135deg,#323a6a,#262c52);box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 5px 0 #161a33,0 12px 18px #0008}button.sm{width:auto;padding:8px 14px;font-size:14px;margin:6px 0 10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 3px 0 #4a35b8,0 8px 12px #0008}button.alt.sm{box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 3px 0 #161a33,0 8px 12px #0008}button:disabled{opacity:.4}
+.hero{text-align:center;padding:20px 0 4px;perspective:600px}.hero .e{font-size:64px;display:inline-block;filter:drop-shadow(0 14px 12px #000b);animation:fl 3s ease-in-out infinite}
+@keyframes fl{0%,100%{transform:translateY(0) rotateY(-28deg)}50%{transform:translateY(-12px) rotateY(28deg)}}
+.steps{display:grid;gap:10px}.step{display:flex;gap:12px;align-items:center}.step b{font-size:26px}
+.av{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0}
+.av span{font-size:28px;padding:6px 8px;border-radius:12px;background:#0f1220;border:2px solid transparent}.av span.on{border-color:var(--ac);background:#2a2060}
+.big{font-size:44px;font-weight:800;text-align:center;margin:4px 0}
+.role{text-align:center;font-size:20px;font-weight:700;padding:12px;border-radius:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 18px #0008}
+.h{background:#2b2150;color:#c9b8ff}.s{background:#10353a;color:#7ff0d0}
+.row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #2a3157}.row:last-child{border:0}
+.pl{display:flex;gap:10px;align-items:center}.pl i{font-style:normal;font-size:26px}
+.tag{font-size:12px;padding:3px 8px;border-radius:20px;background:#2a3157;color:var(--mu)}
+#qr{background:#fff;padding:12px;border-radius:14px;box-shadow:0 14px 28px #000c;width:fit-content;margin:10px auto;animation:pu 2s infinite}
+@keyframes pu{50%{box-shadow:0 0 0 8px #7c5cff44}}
+video{width:100%;border-radius:14px;background:#000}
+.code{font-size:34px;letter-spacing:8px;text-align:center;font-weight:800}
+.room{font-size:46px;letter-spacing:10px;font-weight:900;text-align:center;color:#c9b8ff}
+.msg{color:var(--ok);text-align:center;min-height:22px;font-weight:600}.err{color:var(--bad)}
+.bar{height:10px;border-radius:10px;background:#0f1220;overflow:hidden;margin-top:8px}.bar div{height:100%;background:linear-gradient(90deg,var(--ok),var(--warn),var(--bad));transition:width 1s linear}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.stats div{background:#0f1220;border-radius:12px;padding:10px}.stats b{display:block;font-size:22px}
+.feed div{padding:6px 0;font-size:14px;border-bottom:1px solid #2a3157}.feed div:last-child{border:0}
+.tip{background:#2b2514;color:var(--warn);border-radius:12px;padding:10px;font-size:14px;margin-top:10px}
+#ov,#sp{position:fixed;inset:0;background:#0f1220ee;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:9;font-size:22px;text-align:center;animation:in .4s}
+#ov .e,#sp .e{font-size:110px;filter:drop-shadow(0 16px 16px #000c)}@keyframes in{from{opacity:0;transform:scale(.9)}}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.radar{position:relative;width:220px;height:220px;margin:10px auto 4px;border-radius:50%;background:radial-gradient(circle,#103532 0,#0a1820 72%);box-shadow:inset 0 0 30px #000b,0 0 0 2px #1f6f63,0 12px 26px #000a;overflow:hidden}
+.radar svg{position:absolute;inset:0;width:100%;height:100%}
+.sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(46,204,143,.55),rgba(46,204,143,0) 30%);animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes pl{50%{opacity:.45}}
+.hit circle{animation:pl .9s infinite}
+.alert{background:#3a1520;color:#ffb3bf;border:1px solid #ff5d73;border-radius:14px;padding:10px;margin-top:8px;font-weight:700;text-align:center;animation:pl 1.2s infinite}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:#3a1520;color:#ffd0d6;border:1px solid #ff5d73;padding:12px 18px;border-radius:14px;z-index:10;font-weight:700;box-shadow:0 10px 24px #000a;animation:in .3s}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<script>
+/* ============ SETUP ============
+ Paste your Firebase Realtime Database URL (no trailing slash), e.g.
+ "https://my-game-default-rtdb.firebaseio.com"
+ Leave empty for LOCAL DEMO mode (works between tabs on ONE device only). */
+const FIREBASE_URL = "";
+const FIREBASE_API_KEY = "";   // Firebase "Web API Key" (Project settings). Needed for Login. Leave empty = guest-only mode.
+const ADMIN_HASH = "";   // SHA-256 of the admin password. Open yoursite.com/#admin
+/* ================================ */
+
+const $ = s => document.querySelector(s);
+const app = $("#app");
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const AVS = ["😎","🦊","🐼","🐯","🦄","🐸","🤖","👻","🔥","🎧"];
+const TIPS = ["Hiders: switch your screen brightness down so you're harder to spot.","Seekers: check libraries, stairs, canteen corners and washrooms' entrances.","Hiders: stay in a public area, never go anywhere unsafe or restricted.","Seekers: work as a team. Split floors between you.","Hiders: the QR code changes every 20 seconds, keep your phone ready."];
+const st0 = JSON.parse(localStorage.hs_stats || '{"g":0,"f":0,"w":0}');
+const me = { id: localStorage.hs_id || (localStorage.hs_id = Math.random().toString(36).slice(2, 8)), name: localStorage.hs_name || "", av: localStorage.hs_av || AVS[0] };
+let auth = JSON.parse(localStorage.hs_auth || "null"), view = FIREBASE_API_KEY && !JSON.parse(localStorage.hs_auth || "null") && !sessionStorage.hs_guest ? "login" : "home", hist = null;
+if (auth) me.id = auth.uid;
+let code = "", room = null, msg = "", scanning = false, stream = null, started = false, revealed = "", counted = false;
+let cfg = { hs: 90, sm: 10, ns: 1, mode: "infection" };
+let fx = localStorage.hs_fx !== "0";
+let lastSonar = null, sonarBusy = false, sonarInfo = null, watchId = null, myLoc = null, lastLocPut = 0, geoErr = "", proxBusy = false;
+const PROX_M = 10, MAX_ACC = 25, SONAR_CD = 5 * 60 * 1000;   // auto-find metres, GPS accuracy limit, sonar cooldown (5 min)
+const sonarLeft = p => Math.max(0, (+p.so || 0) + SONAR_CD - Date.now());   // auto-find distance (metres) and the worst GPS accuracy we trust
+const SURV = 2, PHOTO_BONUS = 2, PHOTO_PENALTY = 2, PHOTO_FAKE = 2, CLAIM_MS = 90000, MAXP = 30, RADAR_M = 15;   // survive bonus, photo-catch bonus/penalty, radar edge (m)
+const score = p => Math.max(0, (p.s || 0) + (p.b || 0) + (p.sv || 0));
+const seenNew = new Set(), told = new Set(), proofCache = {}, loading = {}; let claimsInit = false;
+let wake = null, inRangeSet = new Set(), lastDraw = 0;
+let lastBeat = 0, base = null, adminToken = sessionStorage.hs_tok || "", tokT = +sessionStorage.hs_tokt || 0;
+const Q = () => adminToken && Date.now() - tokT < 3300000 ? "?auth=" + adminToken : "";
+
+/* ---------- storage layer ---------- */
+const setPath = (o, path, v) => { const k = path.split("/"); let c = o; k.slice(0, -1).forEach(p => c = c[p] = c[p] || {}); c[k[k.length - 1]] = v; };
+const db = {
+  async get(c) {
+    if (!FIREBASE_URL) return JSON.parse(localStorage["hs_room_" + c] || "null");
+    const j = await (await fetch(`${FIREBASE_URL}/rooms/${c}.json${Q()}`)).json();
+    if (j && j.error) throw new Error(j.error);
+    return j;
+  },
+  async put(c, path, v) {
+    if (!FIREBASE_URL) { const o = JSON.parse(localStorage["hs_room_" + c] || "{}"); setPath(o, path, v); localStorage["hs_room_" + c] = JSON.stringify(o); return; }
+    const r = await fetch(`${FIREBASE_URL}/rooms/${c}/${path}.json${Q()}`, { method: "PUT", body: JSON.stringify(v) });
+    if (!r.ok) throw new Error("write failed " + r.status);
+  },
+  async list() {
+    if (!FIREBASE_URL) { const o = {}; Object.keys(localStorage).filter(k => k.startsWith("hs_room_")).forEach(k => o[k.slice(8)] = JSON.parse(localStorage[k])); return o; }
+    return (await (await fetch(`${FIREBASE_URL}/rooms.json${Q()}`)).json()) || {};
+  },
+  async del(c) {
+    if (!FIREBASE_URL) { delete localStorage["hs_room_" + c]; return; }
+    await fetch(`${FIREBASE_URL}/rooms/${c}.json${Q()}`, { method: "DELETE" });
+  },
+  async putStat(id, v) {
+    if (!FIREBASE_URL) { const o = JSON.parse(localStorage.hs_students || "{}"); o[id] = v; localStorage.hs_students = JSON.stringify(o); return; }
+    await fetch(`${FIREBASE_URL}/students/${id}.json`, { method: "PUT", body: JSON.stringify(v) });
+  },
+  async students() {
+    if (!FIREBASE_URL) return JSON.parse(localStorage.hs_students || "{}");
+    return (await (await fetch(`${FIREBASE_URL}/students.json${Q()}`)).json()) || {};
+  },
+  async proof(c, k, v) {
+    if (!FIREBASE_URL) { const o = JSON.parse(localStorage.hs_proofs || "{}"); setPath(o, c + "/" + k, v); localStorage.hs_proofs = JSON.stringify(o); return; }
+    const r = await fetch(`${FIREBASE_URL}/proofs/${c}/${k}.json`, { method: "PUT", body: JSON.stringify(v) });
+    if (!r.ok) throw new Error("proof failed");
+  },
+  async getProof(c, k) {
+    if (!FIREBASE_URL) return ((JSON.parse(localStorage.hs_proofs || "{}"))[c] || {})[k];
+    return (await fetch(`${FIREBASE_URL}/proofs/${c}/${k}.json`)).json();
+  },
+  async proofField(c, k, f, v) {
+    if (!FIREBASE_URL) { const o = JSON.parse(localStorage.hs_proofs || "{}"); setPath(o, c + "/" + k + "/" + f, v); localStorage.hs_proofs = JSON.stringify(o); return; }
+    await fetch(`${FIREBASE_URL}/proofs/${c}/${k}/${f}.json`, { method: "PUT", body: JSON.stringify(v) });
+  },
+  async proofs() {
+    if (!FIREBASE_URL) return JSON.parse(localStorage.hs_proofs || "{}");
+    return (await (await fetch(`${FIREBASE_URL}/proofs.json`)).json()) || {};
+  }
+};
+
+/* ---------- helpers ---------- */
+const hash = s => { let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+const slot = () => Math.floor(Date.now() / 20000);
+const codeFor = (id, sl) => String(hash(id + ":" + code + ":" + sl) % 9000 + 1000);
+const validCode = (id, c) => [-1, 0, 1].some(d => codeFor(id, slot() + d) === c);
+const fmt = ms => { ms = Math.max(0, ms); const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const players = () => Object.entries((room && room.players) || {}).map(([id, p]) => ({ id, ...p }));
+const mode = () => (room && room.mode) || "infection";
+const isOut = p => mode() === "classic" && p.r === "h" && p.f;               // classic: found hider is eliminated
+const isSeeker = p => p.r === "s" || (p.f && mode() !== "classic");           // infection: found hider becomes seeker
+const rad = x => x * Math.PI / 180;
+const dist = (a, b) => { const R = 6371000, dl = rad(b.la - a.la), dn = rad(b.lo - a.lo), x = Math.sin(dl / 2) ** 2 + Math.cos(rad(a.la)) * Math.cos(rad(b.la)) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
+const bearing = (a, b) => { const y = Math.sin(rad(b.lo - a.lo)) * Math.cos(rad(b.la)), x = Math.cos(rad(a.la)) * Math.sin(rad(b.la)) - Math.sin(rad(a.la)) * Math.cos(rad(b.la)) * Math.cos(rad(b.lo - a.lo)); return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360; };
+const compass = b => ["N ⬆️", "NE ↗️", "E ➡️", "SE ↘️", "S ⬇️", "SW ↙️", "W ⬅️", "NW ↖️"][Math.round(b / 45) % 8];
+const gpsLine = h => geoErr ? "⚠️ " + geoErr : !myLoc ? "📍 Getting your location… tap Allow when asked." : h
+  ? `📍 Location sharing on (±${myLoc.ac} m). Seekers within ${PROX_M} m get alerted. Show your QR if they find you.`
+  : `📍 GPS on (±${myLoc.ac} m). Get within ${PROX_M} m of a hider, then ask for their QR.`;
+const sonarHtml = () => !sonarInfo ? "" : `<div class="tip" style="background:#10353a;color:#7ff0d0">📡 <b>Sonar result</b> (one time, ${new Date(sonarInfo.t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })})` +
+  (sonarInfo.list.length ? sonarInfo.list.map(x => `<div>${esc(x.a)} ${esc(x.n)}: <b>${x.d} m</b> ${x.c}</div>`).join("") + `<a style="color:#fff" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${sonarInfo.list[0].la},${sonarInfo.list[0].lo}">🗺️ Open nearest hider in Maps</a>` : "<div>No hider location available yet.</div>") + `</div>`;
+const heroEm = () => localStorage.hs_av ? me.av : "🙈";   // top sticker follows the player's chosen avatar
+const badge = w => w >= 25 ? "🥇" : w >= 10 ? "🥈" : w >= 5 ? "🥉" : "";
+const avb = p => esc(p.a || "🙂") + (badge(p.w) ? `<small style="font-size:15px">${badge(p.w)}</small>` : "");
+const badgeLine = () => st0.w < 5 ? `Win ${5 - st0.w} more game${5 - st0.w === 1 ? "" : "s"} to earn 🥉 Bronze` : st0.w < 10 ? `🥉 Bronze! ${10 - st0.w} more wins for 🥈 Silver` : st0.w < 25 ? `🥈 Silver! ${25 - st0.w} more wins for 🥇 Gold` : "🥇 Gold legend!";
+const stage = () => !room ? "none" : room.phase === "lobby" ? "lobby" : room.phase === "over" ? "over" : Date.now() < room.hideEnds ? "hide" : "seek";
+const log = t => db.put(code, "log/" + Date.now() + me.id, t);
+let actx = null;
+const unlockAudio = () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch (e) {} };
+["pointerdown", "keydown"].forEach(e => document.addEventListener(e, unlockAudio));
+const beep = (f = 660) => { try { if (actx) { const o = actx.createOscillator(); o.frequency.value = f; o.connect(actx.destination); o.start(); o.stop(actx.currentTime + .18); } } catch (e) {} navigator.vibrate && navigator.vibrate(200); };
+const putMe = (extra = {}) => { const m = (room && room.players && room.players[me.id]) || {}; return db.put(code, "players/" + me.id, { n: me.name, a: me.av, r: m.r || "", f: m.f || false, s: m.s || 0, t: Date.now(), w: st0.w, b: m.b || 0, sv: m.sv || 0, ...extra }); };
+
+/* ---------- actions ---------- */
+const AUTHURL = "https://identitytoolkit.googleapis.com/v1/accounts:";
+const authMsg = m => /EMAIL_EXISTS/.test(m) ? "This email already has an account. Tap Login." : /INVALID_LOGIN|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(m) ? "Wrong email or password." : /WEAK_PASSWORD/.test(m) ? "Password must be 6+ characters." : /INVALID_EMAIL/.test(m) ? "That email looks wrong." : /OPERATION_NOT_ALLOWED/.test(m) ? "Email login is not turned on in Firebase." : "Login failed. Check your internet and try again.";
+async function tok() {
+  if (!auth) return "";
+  if (Date.now() > auth.exp - 60000) {
+    try { const r = await (await fetch("https://securetoken.googleapis.com/v1/token?key=" + FIREBASE_API_KEY, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: "grant_type=refresh_token&refresh_token=" + encodeURIComponent(auth.refresh) })).json();
+      if (r.id_token) { auth.idToken = r.id_token; auth.refresh = r.refresh_token; auth.exp = Date.now() + (+r.expires_in) * 1000; localStorage.hs_auth = JSON.stringify(auth); } } catch (e) {}
+  }
+  return auth.idToken;
+}
+async function userPut(path, v, method = "PUT") {
+  if (!auth || !FIREBASE_URL) return;
+  await fetch(`${FIREBASE_URL}/users/${auth.uid}${path ? "/" + path : ""}.json?auth=${await tok()}`, { method, body: JSON.stringify(v) });
+}
+const saveProfile = () => userPut("", { n: me.name, a: me.av, g: st0.g, f: st0.f, w: st0.w }, "PATCH").catch(() => {});
+async function loadProfile() {
+  if (!auth || !FIREBASE_URL) return;
+  try {
+    const p = await (await fetch(`${FIREBASE_URL}/users/${auth.uid}.json`)).json();
+    if (p) { me.name = p.n || me.name; me.av = p.a || me.av; localStorage.hs_name = me.name; localStorage.hs_av = me.av; st0.g = p.g || 0; st0.f = p.f || 0; st0.w = p.w || 0; localStorage.hs_stats = JSON.stringify(st0); }
+  } catch (e) {}
+}
+async function doAuth(signup) {
+  const email = $("#le").value.trim(), pw = $("#lp").value, nm = $("#ln").value.trim().slice(0, 16);
+  if (!email || pw.length < 6) { msg = "Enter your email and a password (6+ characters)."; return render(); }
+  if (signup && !nm) { msg = "Enter your name to create an account."; return render(); }
+  try {
+    const r = await (await fetch(AUTHURL + (signup ? "signUp" : "signInWithPassword") + "?key=" + FIREBASE_API_KEY, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password: pw, returnSecureToken: true }) })).json();
+    if (r.error) throw new Error(r.error.message);
+    auth = { uid: r.localId, email, idToken: r.idToken, refresh: r.refreshToken, exp: Date.now() + (+r.expiresIn) * 1000 };
+    localStorage.hs_auth = JSON.stringify(auth); me.id = auth.uid;
+    if (signup) { me.name = nm; localStorage.hs_name = nm; await saveProfile(); } else await loadProfile();
+    msg = ""; view = "home";
+  } catch (e) { msg = authMsg(String(e.message)); }
+  render();
+}
+async function resetPw() {
+  const email = ($("#le") && $("#le").value || "").trim();
+  if (!email) { msg = "Type your email in the Email box first, then tap Forgot password."; return render(); }
+  try {
+    const r = await (await fetch(AUTHURL + "sendOobCode?key=" + FIREBASE_API_KEY, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requestType: "PASSWORD_RESET", email }) })).json();
+    if (r.error) throw new Error(r.error.message);
+    msg = "✅ Reset link sent to " + email + ". Check your inbox and the spam folder.";
+  } catch (e) { msg = /EMAIL_NOT_FOUND/.test(e.message) ? "No account found with this email." : /INVALID_EMAIL/.test(e.message) ? "That email looks wrong." : "Could not send the reset email. Try again."; }
+  const keep = { e: email }; render(); if ($("#le")) $("#le").value = keep.e;
+}
+function guest() { sessionStorage.hs_guest = "1"; msg = ""; view = "home"; render(); }
+function logout() { localStorage.removeItem("hs_auth"); location.reload(); }
+function addHist(e) { const h = JSON.parse(localStorage.hs_hist || "[]"); h.unshift(e); localStorage.hs_hist = JSON.stringify(h.slice(0, 40)); userPut("hist/" + e.t, e).catch(() => {}); }
+async function showHistory() {
+  view = "history"; hist = JSON.parse(localStorage.hs_hist || "[]"); render();
+  if (auth && FIREBASE_URL) { try { const r = await (await fetch(`${FIREBASE_URL}/users/${auth.uid}/hist.json`)).json(); if (r) { hist = Object.values(r).sort((a, b) => b.t - a.t).slice(0, 40); render(); } } catch (e) {} }
+}
+function loginView() {
+  app.innerHTML = `<div class="hero"><div class="e">${heroEm()}</div><h1>Login</h1><p class="mu">Keep your history, wins and badges</p></div>
+  <div class="card"><input id="le" type="email" placeholder="Email" autocomplete="email"><input id="lp" type="password" placeholder="Password (6+ characters)" autocomplete="current-password"><input id="ln" placeholder="Your name (new accounts only)" maxlength="16">
+  <button onclick="doAuth(false)">🔐 Login</button><button class="alt" onclick="doAuth(true)">✨ Create account</button><div class="c"><button class="alt sm" onclick="resetPw()">🔑 Forgot password?</button></div><div class="c"><button class="alt sm" onclick="guest()">Continue as guest</button></div><div class="msg ${msg.startsWith("✅") ? "" : "err"}">${esc(msg)}</div></div>`;
+}
+function historyView() {
+  const rows = (hist || []).map(h => `<div class="row"><span>${h.res === "win" ? "✅" : "❌"} ${new Date(h.t).toLocaleDateString()} <span class="mu" style="font-size:12px">· ${esc(h.c)} · ${h.m === "classic" ? "Classic" : "Infection"} · ${h.r === "h" ? "Hider" : "Seeker"}</span></span><b>${h.pt} pts</b></div>`).join("");
+  app.innerHTML = `<div class="row" style="border:0"><h1>📜 My history</h1><button class="alt sm" onclick="view='home';render()">Back</button></div>
+  <div class="card"><div class="stats"><div><b>${st0.g}</b><span class="mu">Games</span></div><div><b>${st0.f}</b><span class="mu">Found</span></div><div><b>${st0.w}</b><span class="mu">Wins</span></div></div><p class="mu c" style="margin:10px 0 0">${badge(st0.w)} ${badgeLine()}</p></div>
+  <div class="card"><h2>Recent games</h2>${rows || '<p class="mu">No games yet. Play one!</p>'}</div>${auth ? "" : '<p class="mu c">Guest history is saved on this phone only. Login to keep it on every device.</p>'}`;
+}
+function pickAv(a) { if ($("#name")) me.name = $("#name").value; me.av = a; localStorage.hs_av = a; render(); }
+async function join(c, create) {
+  try { await joinInner(c, create); }
+  catch (e) { code = ""; msg = "⚠️ Can't reach the game server. Check the Firebase URL and rules."; render(); }
+}
+async function joinInner(c, create) {
+  me.name = ($("#name").value || "").trim().slice(0, 16);
+  if (!me.name) { msg = "Enter your name first"; return render(); }
+  localStorage.hs_name = me.name; c = (c || "").toUpperCase().trim();
+  if (create) {
+    c = Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.random() * 24 | 0]).join("");
+    await db.put(c, "host", me.id); await db.put(c, "phase", "lobby");
+  } else {
+    const r = await db.get(c);
+    if (!r) { msg = "Room not found"; return render(); }
+    if (r.phase !== "lobby" && !(r.players && r.players[me.id])) { msg = "Game already started"; return render(); }
+    if (Object.keys(r.players || {}).length >= MAXP && !(r.players && r.players[me.id])) { msg = "Room is full (" + MAXP + " players max)"; return render(); }
+  }
+  code = c; msg = ""; db.putStat(me.id, { n: me.name, a: me.av, t: Date.now() }); await putMe(); await poll();
+  if (!started) { started = true; setInterval(poll, 2000); setInterval(tick, 1000); }
+  log(`${me.av} ${me.name} joined`);
+}
+function startGame() { return startRoom(code, room, cfg); }
+async function startRoom(code, rm, cfg) {
+  const ps = Object.entries(rm.players || {}).map(([id, p]) => ({ id, ...p })); if (ps.length < 2) return;
+  const ids = ps.map(p => p.id).sort(() => Math.random() - .5);
+  const nS = Math.max(1, Math.min(+cfg.ns || 1, 5, ps.length - 1));   // 1 to 5 seekers, everyone else hides
+  for (const p of ps) await db.put(code, "players/" + p.id, { n: p.n, a: p.a, r: ids.indexOf(p.id) < nS ? "s" : "h", f: false, s: p.s || 0, t: p.t || 0, w: p.w || 0, b: (p.b || 0) + (p.sv || 0), sv: 0 });
+  const now = Date.now();
+  await db.put(code, "claims", null);
+  await db.put(code, "mode", cfg.mode || "infection");
+  await db.put(code, "hideStart", now);
+  await db.put(code, "hideEnds", now + cfg.hs * 1000);
+  await db.put(code, "endsAt", now + (cfg.hs + cfg.sm * 60) * 1000);
+  await db.put(code, "phase", "play"); await db.put(code, "log/" + Date.now() + "x", "🚀 Game started!");
+}
+function setCfg(k, v) { cfg[k] = k === "mode" ? v : +v; }
+async function resetRoom(c, rm) {
+  for (const [id, p] of Object.entries(rm.players || {})) await db.put(c, "players/" + id, { n: p.n, a: p.a, r: "", f: false, s: p.s || 0, t: p.t || 0, w: p.w || 0, b: (p.b || 0) + (p.sv || 0), sv: 0 });
+  await db.put(c, "phase", "lobby"); await db.put(c, "log/" + Date.now() + "n", "🔁 New round! Scores are kept.");
+}
+function newRound() { return resetRoom(code, room); }
+async function found(hiderId, c) {
+  const h = room.players[hiderId], mp = room.players[me.id];
+  if (!h || h.r !== "h" || h.f) return fail("❌ Not a hider, or already found");
+  if (!validCode(hiderId, c)) return fail("❌ Code expired or wrong, try again");
+  await db.put(code, `players/${hiderId}/f`, true);
+  await db.put(code, `players/${me.id}/s`, (mp.s || 0) + 1);
+  log(`🎯 ${me.name} found ${h.n}!`); beep(880);
+  msg = "✅ You found " + h.n + "!"; stopScan(); await poll();
+}
+function fail(m) { msg = m; const sm = $("#smsg"); if (sm) sm.style.color = ""; if (scanning && $("#smsg")) $("#smsg").textContent = m; else render(); }
+/* ---------- GPS (smoothed, keeps screen awake) ---------- */
+async function keepAwake() { try { if (navigator.wakeLock && !wake) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => { wake = null; }); } } catch (e) {} }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && watchId !== null) keepAwake(); });
+function startGeo() {
+  if (watchId !== null) return;
+  if (!navigator.geolocation) { geoErr = "This browser has no GPS support."; return; }
+  keepAwake();
+  watchId = navigator.geolocation.watchPosition(onFix, e => {
+    geoErr = e.code === 1 ? "Location is blocked. Allow location for this site (open in Chrome/Safari, not inside WhatsApp/Instagram)." : "Weak GPS signal. Go near a window or outside.";
+  }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 30000 });
+}
+function onFix(p) {
+  const c = p.coords, n = { la: c.latitude, lo: c.longitude, ac: Math.max(3, Math.round(c.accuracy)), t: Date.now() };
+  geoErr = "";
+  if (n.ac > 100 && myLoc) return;                      // ignore very bad fixes
+  if (myLoc && n.t - myLoc.t < 8000 && dist(myLoc, n) < 40 + n.ac) {   // blend with the last fix, weighted by accuracy
+    const w1 = 1 / (myLoc.ac * myLoc.ac), w2 = 1 / (n.ac * n.ac);
+    myLoc = { la: (myLoc.la * w1 + n.la * w2) / (w1 + w2), lo: (myLoc.lo * w1 + n.lo * w2) / (w1 + w2), ac: Math.min(myLoc.ac, n.ac), t: n.t };
+  } else myLoc = n;
+  if (Date.now() - lastLocPut > 3000) { lastLocPut = Date.now(); db.put(code, "players/" + me.id + "/loc", myLoc).catch(() => {}); }
+  checkRange();
+  if (room && stage() === "seek" && !scanning && !typing() && Date.now() - lastDraw > 1500) { lastDraw = Date.now(); render(); }
+}
+function stopGeo() { if (watchId !== null) { navigator.geolocation.clearWatch(watchId); watchId = null; } if (wake) { wake.release().catch(() => {}); wake = null; } }
+function retryGeo() { stopGeo(); geoErr = ""; startGeo(); render(); }
+
+/* ---------- radar: who is near me ---------- */
+const fresh = p => p.loc && Date.now() - p.loc.t < 30000;
+function others() {   // seekers sense hiders, hiders sense seekers
+  const out = [], mp = room && room.players && room.players[me.id];
+  if (!myLoc || !mp) return out;
+  const meSeeker = isSeeker(mp);
+  for (const p of players()) {
+    if (p.id === me.id || !fresh(p)) continue;
+    if (!(meSeeker ? (p.r === "h" && !p.f) : isSeeker(p))) continue;
+    const d = dist(myLoc, p.loc), tol = Math.min(10, (myLoc.ac + p.loc.ac) / 4);
+    out.push({ p, d, br: bearing(myLoc, p.loc), inR: d - tol <= PROX_M });
+  }
+  return out;
+}
+const nearHider = () => others().filter(o => o.inR && o.p.r === "h" && !o.p.f).sort((a, b) => a.d - b.d)[0];
+function toast(t) { const o = document.createElement("div"); o.className = "toast"; o.textContent = t; document.body.appendChild(o); setTimeout(() => o.remove(), 3500); }
+function checkRange() {
+  const mp = room && room.players && room.players[me.id];
+  if (!room || room.phase !== "play" || stage() !== "seek" || !myLoc || !mp || isOut(mp)) { inRangeSet = new Set(); return; }
+  const cur = new Set(others().filter(o => o.inR && o.d <= RADAR_M).map(o => o.p.id));
+  cur.forEach(id => { if (!inRangeSet.has(id)) { toast((isSeeker(mp) ? "🎯 " : "⚠️ ") + room.players[id].n + " is in your range!"); beep(1200); navigator.vibrate && navigator.vibrate([150, 80, 150]); } });
+  inRangeSet = cur;
+}
+function radarHtml() {
+  const mp = room.players[me.id], meSeeker = isSeeker(mp);
+  if (geoErr) return `<div class="tip">⚠️ ${esc(geoErr)}<br><button class="alt sm" onclick="retryGeo()">🔄 Retry GPS</button></div>`;
+  if (!myLoc) return `<p class="mu c" style="font-size:13px">📍 Getting your location… tap Allow when asked.</p>`;
+  const list = others(), R = 100, ring = R * PROX_M / RADAR_M, stale = Date.now() - myLoc.t > 15000;
+  const dots = list.filter(o => o.d <= RADAR_M).map(o => { const k = o.d / RADAR_M * R, a = rad(o.br), x = 110 + k * Math.sin(a), y = 110 - k * Math.cos(a);
+    return `<g class="${o.inR ? "hit" : ""}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${o.inR ? 11 : 8}" fill="${o.inR ? "#ff5d73" : "#2ecc8f"}"/><text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" font-size="11" text-anchor="middle">${esc(o.p.a || "🙂")}</text></g>`; }).join("");
+  const inr = list.filter(o => o.inR).sort((a, b) => a.d - b.d);
+  return `<div class="radar"><div class="sweep" style="animation-delay:${-(Date.now() % 3000)}ms"></div>
+    <svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="100" fill="none" stroke="#2a8c7c" stroke-width="1.5"/><circle cx="110" cy="110" r="${(R * .33).toFixed(0)}" fill="none" stroke="#1f6f63"/>
+    <circle cx="110" cy="110" r="${ring.toFixed(1)}" fill="none" stroke="#ffb84d" stroke-width="1.5" stroke-dasharray="5 4"/><text x="110" y="14" font-size="10" fill="#7ff0d0" text-anchor="middle">N</text>
+    <circle cx="110" cy="110" r="5" fill="#fff"/>${dots}</svg></div>
+    <div class="c mu" style="font-size:12px">📍 GPS ±${myLoc.ac} m${stale ? " · ⚠️ signal lost, move outside" : ""} · dashed ring = ${PROX_M} m</div>` +
+    (inr.length ? inr.map(o => `<div class="alert">${meSeeker ? "🎯" : "⚠️"} <b>${esc(o.p.n)}</b> is in your range! (${Math.round(o.d)} m ${compass(o.br)})${meSeeker ? "<br><span style='font-weight:400'>Ask for their QR. If they refuse, use Photo proof.</span>" : ""}</div>`).join("")
+      : `<div class="mu c" style="font-size:13px;margin-top:6px">${meSeeker ? "No hider within " + PROX_M + " m yet. Keep searching…" : "No seeker near you. Stay hidden."}</div>`);
+}
+
+/* ---------- photo proof (hider refused to show the QR) ---------- */
+function shrink(f) { return new Promise((ok, no) => { const im = new Image(), u = URL.createObjectURL(f); im.onload = () => { const k = Math.min(1, 480 / Math.max(im.width, im.height)), cv = document.createElement("canvas"); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); ok(cv.toDataURL("image/jpeg", .6)); }; im.onerror = no; im.src = u; }); }
+function photoBtn() {
+  const n = nearHider();
+  return `<button class="alt" onclick="photoProof()" ${n ? "" : "disabled"}>📸 Hider won't show QR? Photo proof${n ? " (" + esc(n.p.n) + ")" : ""}</button><p class="mu" style="font-size:12px;margin:0 0 8px">Needs a hider within ${PROX_M} m. Everyone in the room votes if the photo is real. Real: hider −${PHOTO_PENALTY}, you +${1 + PHOTO_BONUS}. Fake: you −${PHOTO_FAKE}.</p>`;
+}
+function photoProof() {
+  const n = nearHider(); if (!n) return fail("📸 Get within " + PROX_M + " m of a hider first.");
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.capture = "environment"; inp.style.display = "none"; document.body.appendChild(inp);
+  inp.onchange = async () => { const f = inp.files[0]; inp.remove(); if (!f) return; try { await caughtByPhoto(n.p.id, await shrink(f)); } catch (e) { fail("❌ Could not save the photo. Try again."); } };
+  inp.click(); setTimeout(() => inp.remove(), 120000);
+}
+async function caughtByPhoto(hid, img) {
+  const h = room.players[hid];
+  if (!h || h.r !== "h" || h.f) return fail("❌ Already found");
+  const cs = Object.values(room.claims || {});
+  if (cs.some(c => c.st === "pending" && c.by === me.id)) return fail("⏳ Your last photo is still being verified.");
+  if (cs.some(c => c.st === "pending" && c.h === hid)) return fail("⏳ A photo for " + h.n + " is already being verified.");
+  const k = Date.now() + "_" + me.id, t = Date.now();
+  await db.proof(code, k, { by: me.id, bn: me.name, h: hid, hn: h.n, t, img, u: false, st: "pending" });
+  await db.put(code, `claims/${k}`, { by: me.id, bn: me.name, h: hid, hn: h.n, t, st: "pending" });
+  log(`📸 ${me.name} says they caught ${h.n}! Everyone: please verify the photo.`);
+  proofCache[k] = img; msg = "📸 Photo sent! Everyone in the room will vote if it's real."; await poll();
+}
+
+/* ---------- photo verification by vote ---------- */
+const online = p => Date.now() - (p.t || 0) < 30000;
+function claimTally(cl) {
+  const v = cl.votes || {}, ids = Object.keys(v), yes = ids.filter(i => v[i]).length, no = ids.length - yes;
+  return { yes, no, N: Math.max(yes + no, players().filter(p => p.id !== cl.by && online(p)).length) };   // voters = everyone online except the claimer
+}
+function resolverOf(cl) { const by = room.players[cl.by]; return by && online(by) ? cl.by : players().filter(online).map(p => p.id).sort()[0]; }
+async function vote(k, yes) { await db.put(code, `claims/${k}/votes/${me.id}`, yes); const c = room.claims[k]; (c.votes = c.votes || {})[me.id] = yes; render(); }
+async function loadProof(k) { try { const v = await db.getProof(code, k); if (v && String(v.img).startsWith("data:image/jpeg;base64,")) { proofCache[k] = v.img; render(); } } catch (e) {} }
+function claimCards() {
+  return Object.entries((room && room.claims) || {}).filter(([, c]) => c.st === "pending").map(([k, c]) => {
+    if (!proofCache[k] && !loading[k]) { loading[k] = 1; loadProof(k); }
+    const t = claimTally(c), left = Math.max(0, CLAIM_MS - (Date.now() - c.t)), mine = c.by === me.id, voted = (c.votes || {})[me.id] !== undefined;
+    return `<div class="card" style="border:1px solid #ffb84d"><h2>🗳️ Photo check</h2><p style="margin:0"><b>${esc(c.bn)}</b> says they caught <b>${esc(c.hn)}</b>${c.h === me.id ? " (that's YOU)" : ""}.</p>
+    ${proofCache[k] ? `<img src="${proofCache[k]}" style="width:100%;border-radius:12px;margin:8px 0">` : `<p class="mu">Loading photo…</p>`}
+    <p class="mu" style="margin:6px 0">✅ ${t.yes} · ❌ ${t.no} · ${t.N} voter${t.N === 1 ? "" : "s"} · ${fmt(left)} left</p>` +
+    (mine ? `<p class="mu" style="margin:0">Waiting for the others to verify your photo…</p>` : voted ? `<p class="mu" style="margin:0">Your vote is in. Thanks!</p>`
+      : `<p class="mu" style="margin:0 0 6px">Is ${esc(c.hn)} really in this photo, at this place?</p><div class="two"><button onclick="vote('${k}',true)">✅ Real</button><button class="alt" onclick="vote('${k}',false)">❌ Fake</button></div>`) + `</div>`;
+  }).join("");
+}
+async function applyClaim(cl, k, st) {
+  const r2 = await db.get(code), h = r2.players[cl.h], sk = r2.players[cl.by];
+  if (st === "approved" && !(h && h.r === "h" && !h.f)) st = "void";   // hider was already found another way
+  await db.put(code, `claims/${k}/st`, st); db.proofField(code, k, "st", st).catch(() => {}); cl.st = st;
+  if (st === "approved") {
+    await db.put(code, `players/${cl.h}/f`, true); await db.put(code, `players/${cl.h}/pf`, true); await db.put(code, `players/${cl.h}/b`, (h.b || 0) - PHOTO_PENALTY);
+    if (sk) { await db.put(code, `players/${cl.by}/s`, (sk.s || 0) + 1); await db.put(code, `players/${cl.by}/b`, (sk.b || 0) + PHOTO_BONUS); }
+    log(`📸 ✅ Photo approved by vote: ${cl.bn} caught ${cl.hn}! (${cl.hn} −${PHOTO_PENALTY}, ${cl.bn} +${1 + PHOTO_BONUS})`);
+  } else if (st === "rejected") {
+    if (sk) await db.put(code, `players/${cl.by}/b`, (sk.b || 0) - PHOTO_FAKE);
+    log(`📸 ❌ Photo rejected by vote: ${cl.bn} −${PHOTO_FAKE} for a fake photo.`);
+  }
+}
+async function handleClaims() {
+  try {
+    const on = players().filter(online).map(p => p.id).sort();
+    if (on[0] === me.id && room.log && Object.keys(room.log).length > 60) for (const k of Object.keys(room.log).sort().slice(0, 30)) await db.put(code, "log/" + k, null);   // keep the feed small in big rooms
+    const cs = Object.entries(room.claims || {});
+    if (!claimsInit) { claimsInit = true; cs.forEach(([k, c]) => { if (c.st !== "pending") told.add(k); }); }
+    for (const [k, cl] of cs) {
+      if (cl.st === "pending") {
+        if (!seenNew.has(k)) { seenNew.add(k); if (cl.by !== me.id) { toast("🗳️ Photo to verify: is " + cl.hn + " really caught?"); beep(900); } }
+        if (resolverOf(cl) !== me.id) continue;
+        const t = claimTally(cl); let st = null;
+        if (room.phase === "over") st = "void"; else if (t.yes * 2 > t.N) st = "approved"; else if (t.N > 0 && t.no * 2 >= t.N) st = "rejected"; else if (Date.now() - cl.t > CLAIM_MS) st = t.yes > t.no ? "approved" : "rejected";
+        if (st) await applyClaim(cl, k, st);
+      } else if (cl.by === me.id && !told.has(k)) { told.add(k); toast(cl.st === "approved" ? "✅ Photo approved! You got +" + (1 + PHOTO_BONUS) + " points." : cl.st === "rejected" ? "❌ Photo rejected. You lose " + PHOTO_FAKE + " points." : "Photo check cancelled."); }
+    }
+  } catch (e) {}
+}
+async function sonarPing() {
+  const mp = room && room.players && room.players[me.id];
+  if (sonarBusy || !mp || stage() !== "seek") return;
+  if (sonarLeft(mp) > 0) return fail("📡 Sonar is ready in " + fmt(sonarLeft(mp)));
+  if (!myLoc) return fail("📍 Allow location first, then try Sonar again.");
+  sonarBusy = true;
+  const now = Date.now(); mp.so = now;
+  const list = players().filter(p => p.r === "h" && !p.f && p.loc && now - p.loc.t < 60000)
+    .map(p => ({ n: p.n, a: p.a || "", d: Math.round(dist(myLoc, p.loc)), c: compass(bearing(myLoc, p.loc)), la: p.loc.la, lo: p.loc.lo })).sort((a, b) => a.d - b.d);
+  sonarInfo = { t: now, list };
+  const b = $("#sonar"); if (b) b.disabled = true;
+  const r = $("#sres"); if (r) r.innerHTML = sonarHtml();
+  await db.put(code, "players/" + me.id + "/so", now);
+  await db.put(code, "sonar", { t: now, by: me.name, id: me.id });
+  log(`📡 ${me.name} used Sonar Ping!`); sonarBusy = false;
+  fail("📡 Sonar used! Hider locations are shown below. Next Sonar in 5 minutes.");
+  const m = $("#smsg"); if (m) m.style.color = "var(--ok)";
+}
+function pingHider(by) {
+  beep(1000); setTimeout(() => beep(1000), 350); setTimeout(() => beep(1000), 700);
+  const o = document.createElement("div"); o.id = "ov"; o.innerHTML = `<div class="e">📡</div><b>Sonar ping!</b><p class="mu">${esc(by)} is searching. Stay hidden.</p>`;
+  document.body.appendChild(o); setTimeout(() => o.remove(), 2500);
+  msg = "📡 Sonar ping from " + by + "! Stay hidden."; setTimeout(() => { msg = ""; }, 5000);
+}
+function manual() { const id = $("#pick").value, c = $("#mcode").value.trim(); if (id) found(id, c); }
+async function share() {
+  const t = `Join my Hide & Seek game! Room code: ${code}\n${location.href}`;
+  try { navigator.share ? await navigator.share({ text: t }) : await navigator.clipboard.writeText(t); msg = "Copied!"; } catch (e) {} render();
+}
+
+/* ---------- scanning ---------- */
+async function startScan() {
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }); }
+  catch (e) { msg = "❌ Camera blocked. Open the site in Chrome/Safari (not inside WhatsApp/Instagram) and allow the camera, or use the manual code or photo proof."; return render(); }
+  scanning = true; render();
+  const v = $("#vid"); v.srcObject = stream; await v.play();
+  const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
+  const loop = () => {
+    if (!scanning) return;
+    if (v.videoWidth) {
+      cv.width = v.videoWidth; cv.height = v.videoHeight; cx.drawImage(v, 0, 0);
+      const r = jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height);
+      if (r && r.data.startsWith("HS|") && !loop.busy && Date.now() - (loop.last || 0) > 1500) { loop.busy = true; const [, id, c] = r.data.split("|"); found(id, c).finally(() => { loop.busy = false; loop.last = Date.now(); }); }
+    }
+    requestAnimationFrame(loop);
+  };
+  loop();
+}
+function stopScan() { scanning = false; if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; }
+
+/* ---------- loop ---------- */
+async function poll() {
+  if (!code) return;
+  const prevFound = (room && room.players && room.players[me.id] || {}).f;
+  room = await db.get(code);
+  if (room && room.phase === "play") {
+    const hs = players().filter(p => p.r === "h");
+    if (Date.now() > room.endsAt || (hs.length && hs.every(p => p.f))) {
+      for (const p of hs) if (!p.f && p.sv !== SURV) await db.put(code, `players/${p.id}/sv`, SURV);   // survival bonus
+      await db.put(code, "phase", "over");
+    }
+  }
+  const mp = room && room.players && room.players[me.id];
+  if (room && room.phase !== "lobby" && mp) await handleClaims();
+  if (mp && Date.now() - lastBeat > 10000) { lastBeat = Date.now(); db.put(code, "players/" + me.id + "/t", lastBeat); }
+  if (room && room.phase === "play" && mp && !isOut(mp)) { startGeo(); checkRange(); } else stopGeo();
+  const sn = room && room.sonar ? room.sonar.t : 0;
+  if (lastSonar === null) lastSonar = sn;
+  else if (sn > lastSonar) { lastSonar = sn; if (room.phase === "play" && mp && mp.r === "h" && !mp.f && room.sonar.id !== me.id) pingHider(room.sonar.by); }
+  if (room && room.phase === "lobby") { counted = false; revealed = ""; base = null; sonarInfo = null; myLoc = null; }
+  if (room && room.phase === "play" && base === null && mp) base = mp.s || 0;
+  if (mp && mp.f && !prevFound && prevFound !== undefined) beep(300);
+  if (room && room.phase === "over" && !counted && mp) {
+    counted = true; st0.g++; st0.f += Math.max(0, (mp.s || 0) - (base || 0));
+    const before = badge(st0.w), seekersWin = !players().some(p => p.r === "h" && !p.f);
+    const won = seekersWin ? (mp.r === "s" || (mp.f && mode() !== "classic")) : (mp.r === "h" && !mp.f);
+    if (won) st0.w++;
+    db.put(code, "players/" + me.id + "/w", st0.w);
+    if (badge(st0.w) !== before) log(`${badge(st0.w)} ${me.name} earned a new badge!`);
+    localStorage.hs_stats = JSON.stringify(st0);
+    addHist({ t: Date.now(), c: code, m: mode(), r: mp.r, res: won ? "win" : "loss", pt: score(mp) + (mp.r === "h" && !mp.f && !mp.sv ? SURV : 0) });
+    saveProfile();
+  }
+  if (!scanning && !typing()) render();
+}
+function tick() {
+  if (!room) return;
+  const sb = $("#sonar"), me0 = room.players && room.players[me.id];
+  if (sb && me0) { const l = sonarLeft(me0); sb.disabled = l > 0; sb.textContent = l > 0 ? "📡 Sonar ready in " + fmt(l) : "📡 Sonar Ping (every 5 min): show hider location"; }
+  const s = stage(), t = $("#timer");
+  if (t && (s === "hide" || s === "seek")) {
+    const end = s === "hide" ? room.hideEnds : room.endsAt;
+    t.textContent = fmt(end - Date.now());
+    const b = $("#pb"); if (b) b.style.width = Math.max(0, 100 - 100 * (end - Date.now()) / (s === "hide" ? room.hideEnds - (room.hideStart || room.hideEnds - 90000) : room.endsAt - room.hideEnds)) + "%";
+  }
+  const c = $("#qcode"); if (c && c.dataset.k !== code + slot()) render();
+}
+
+
+/* ---------- admin page (open /#admin) ---------- */
+let adminOn = location.hash === "#admin", adminTimer = null;
+const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? "just now" : m < 60 ? m + " min ago" : Math.round(m / 60) + " h ago"; };
+function renderAdmin() {
+  if (sessionStorage.hs_admin !== "1") {
+    app.innerHTML = `<div class="hero"><div class="e">🛡️</div><h1>Admin login</h1></div><div class="card"><input id="ap" type="password" placeholder="Admin password"><button onclick="adminLogin()">Login</button><div class="msg err">${esc(msg)}</div></div>`;
+    return;
+  }
+  app.innerHTML = `<div class="row" style="border:0"><h1>🛡️ Admin</h1><button class="alt sm" onclick="location.hash='';location.reload()">Exit</button></div>
+  <div id="astats"></div>
+  <div class="card"><h2>➕ Make a room</h2>
+  <p class="mu" style="margin:0">Game Mode</p><select id="am"><option value="infection" selected>Infection (found hiders become seekers)</option><option value="classic">Classic (found hiders are out)</option></select>
+  <p class="mu" style="margin:0">Hiding time</p><select id="ah"><option value="60">1 minute</option><option value="90" selected>1.5 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select>
+  <p class="mu" style="margin:0">Seeking time</p><select id="as"><option value="5">5 minutes</option><option value="10" selected>10 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option></select>
+  <p class="mu" style="margin:0">Number of seekers <span style="font-size:12px">(everyone else hides)</span></p><select id="an"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select>
+  <button onclick="adminMake()">Create room</button><div class="msg" id="amsg"></div></div>
+  <div class="card"><h2>📸 Photo catches</h2><button class="alt sm" onclick="adminProofs()">Load photo proofs</button><div id="aproofs"></div></div>
+  <div id="alist"></div>`;
+  adminRefresh(); clearInterval(adminTimer); adminTimer = setInterval(adminRefresh, 3000);
+}
+async function adminLogin() {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode($("#ap").value));
+  const hex = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+  if (hex === ADMIN_HASH) { sessionStorage.hs_admin = "1"; msg = ""; } else msg = "Wrong password";
+  renderAdmin();
+}
+async function adminMake() {
+  const c = Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.random() * 24 | 0]).join("");
+  await db.put(c, "host", "admin"); await db.put(c, "phase", "lobby");
+  await db.put(c, "cfg", { hs: +$("#ah").value, sm: +$("#as").value, ns: +$("#an").value, mode: $("#am").value });
+  $("#amsg").textContent = "✅ Room created: " + c + ". Share this code with students."; adminRefresh();
+}
+async function adminStart(c) {
+  const rm = (await db.list())[c]; if (!rm) return;
+  const k = rm.cfg || { hs: 90, sm: 10, ns: 1 };
+  await startRoom(c, rm, k); adminRefresh();
+}
+async function adminNext(c) { const rm = (await db.list())[c]; if (rm) { await resetRoom(c, rm); adminRefresh(); } }
+async function adminProofs() {
+  const all = await db.proofs(), rows = [];
+  Object.entries(all).forEach(([c, o]) => Object.entries(o || {}).forEach(([k, v]) => rows.push({ c, k, ...v })));
+  rows.sort((a, b) => b.t - a.t);
+  $("#aproofs").innerHTML = rows.length ? rows.slice(0, 20).map(r => `<div class="row" style="display:block"><b>${esc(r.bn)}</b> caught <b>${esc(r.hn)}</b> · room ${esc(r.c)} · ${ago(r.t)} ${r.u ? '<span class="tag">undone</span>' : `<span class="tag">${esc(r.st || "pending")}</span>`}
+    ${String(r.img).startsWith("data:image/jpeg;base64,") ? `<img src="${r.img}" style="width:100%;border-radius:12px;margin:6px 0">` : ""}${r.u || r.st !== "approved" ? "" : `<button class="alt sm" onclick="adminUndo('${esc(r.c)}','${esc(r.k)}')">↩️ Undo (wrong catch)</button>`}</div>`).join("") : "<p class='mu'>No photo catches yet.</p>";
+}
+async function adminUndo(c, k) {
+  const pr = ((await db.proofs())[c] || {})[k], rm = (await db.list())[c]; if (!pr || !rm || pr.u) return;
+  const h = (rm.players || {})[pr.h], sk = (rm.players || {})[pr.by];
+  if (h) { await db.put(c, `players/${pr.h}/f`, false); await db.put(c, `players/${pr.h}/pf`, false); await db.put(c, `players/${pr.h}/b`, (h.b || 0) + PHOTO_PENALTY); }
+  if (sk) { await db.put(c, `players/${pr.by}/s`, Math.max(0, (sk.s || 0) - 1)); await db.put(c, `players/${pr.by}/b`, (sk.b || 0) - PHOTO_BONUS); }
+  await db.proof(c, k, { ...pr, u: true }); adminProofs();
+}
+async function adminDel(c) { if (confirm("Delete room " + c + "?")) { await db.del(c); adminRefresh(); } }
+async function adminRefresh() {
+  if (!$("#alist")) return;
+  if (sessionStorage.hs_admin !== "1") return renderAdmin();
+  const [rooms, studs] = [await db.list(), await db.students()], now = Date.now();
+  const rs = Object.entries(rooms).filter(([, r]) => r && r.phase);
+  const live = [];   // players online right now (heartbeat in last 30 s) in rooms that are not finished
+  rs.forEach(([c, r]) => { if (r.phase !== "over") Object.entries(r.players || {}).forEach(([id, p]) => { if (now - (p.t || 0) < 30000) live.push({ c, id, ph: r.phase, m: r.mode, ...p }); }); });
+  const playing = live.filter(p => p.ph === "play"), lobby = live.filter(p => p.ph === "lobby");
+  const cnt = ph => rs.filter(([, r]) => r.phase === ph).length;
+  $("#astats").innerHTML = `<div class="card"><h2>🟢 Live right now</h2><div class="stats"><div><b>${live.length}</b><span class="mu">Online</span></div><div><b>${playing.length}</b><span class="mu">Playing</span></div><div><b>${lobby.length}</b><span class="mu">In lobby</span></div></div>
+  <div class="stats" style="margin-top:8px"><div><b>${cnt("play")}</b><span class="mu">Games running</span></div><div><b>${cnt("lobby")}</b><span class="mu">Rooms waiting</span></div><div><b>${Object.keys(studs).length}</b><span class="mu">Students ever</span></div></div></div>`;
+  const role = p => p.ph !== "play" ? "waiting" : p.f ? (p.m === "classic" ? "out 👻" : "found 🔍") : p.r === "h" ? "hider 🙈" : "seeker 🔍";
+  $("#alist").innerHTML = `<div class="card"><h2>🧑‍🎓 Who is playing now (${live.length})</h2>` + (live.length ? live.sort((a, b) => a.c.localeCompare(b.c)).map(p =>
+    `<div class="row"><span class="pl"><i>${avb(p)}</i><span>${esc(p.n)}<br><span class="mu" style="font-size:12px">Room ${esc(p.c)} · ${role(p)}</span></span></span><span class="tag">${score(p)} pts</span></div>`).join("") : `<p class="mu">Nobody is online right now.</p>`) + `</div>` +
+  `<div class="card"><h2>🏠 Rooms (${rs.length})</h2>` + (rs.length ? rs.map(([c, r]) => {
+    const ps = Object.values(r.players || {}), on = ps.filter(p => now - (p.t || 0) < 30000).length;
+    return `<div class="row" style="align-items:flex-start"><div><b style="letter-spacing:3px">${esc(c)}</b> <span class="tag">${r.phase === "play" ? "playing" : r.phase === "over" ? "finished" : "lobby"}</span>${r.host === "admin" ? ' <span class="tag">admin</span>' : ""}
+    <div class="mu" style="font-size:13px">${on} online / ${ps.length} total: ${ps.map(p => esc((p.a || "") + p.n)).join(", ") || "none yet"}</div></div>
+    <div>${r.phase === "over" && r.host === "admin" ? `<button class="sm" onclick="adminNext('${c}')">Next round</button>` : ""}${r.phase === "lobby" && r.host === "admin" ? `<button class="sm" onclick="adminStart('${c}')" ${ps.length < 2 ? "disabled" : ""}>Start</button>` : ""}<button class="alt sm" onclick="adminDel('${c}')">🗑</button></div></div>`;
+  }).join("") : `<p class="mu">No rooms yet.</p>`) + `</div>`;
+}
+window.addEventListener("hashchange", () => location.reload());
+
+/* ---------- views ---------- */
+const board = list => `<div class="card"><h2>🏅 Scoreboard</h2>` + [...list].sort((a, b) => score(b) - score(a)).map((p, i) =>
+  `<div class="row"><span class="pl"><i>${avb(p)}</i>${i === 0 && score(p) ? "👑 " : ""}${esc(p.n)} ${p.r === "h" && !p.f ? `<span class="tag">${p.sv ? "🛡️ survived +" + p.sv : "hidden"}</span>` : isOut(p) ? '<span class="tag">👻 out</span>' : p.pf ? '<span class="tag">📸 photo</span>' : ""}</span><b>${score(p)}</b></div>`).join("") + `<p class="mu" style="font-size:12px;margin:8px 0 0">Points: +1 per find · photo catch +${1 + PHOTO_BONUS} (hider −${PHOTO_PENALTY}) · fake photo −${PHOTO_FAKE} · survive +${SURV}</p></div>`;
+const feed = () => { const l = Object.entries((room && room.log) || {}).sort().slice(-6).reverse(); return l.length ? `<div class="card feed"><h2>📣 Live feed</h2>${l.map(x => `<div>${esc(x[1])}</div>`).join("")}</div>` : ""; };
+
+const typing = () => { const a = document.activeElement; return !!a && app.contains(a) && /INPUT|SELECT/.test(a.tagName); };
+function render() {
+  const pk = $("#pick") && $("#pick").value, mc = $("#mcode") && $("#mcode").value;
+  draw();
+  if (pk && $("#pick") && [...$("#pick").options].some(o => o.value === pk)) $("#pick").value = pk;
+  if (mc && $("#mcode")) $("#mcode").value = mc;
+  document.querySelectorAll('select[onchange^="setCfg"]').forEach(el => { el.value = cfg[el.getAttribute("onchange").match(/'(\w+)'/)[1]]; });
+}
+function draw() {
+  if (adminOn) return renderAdmin();
+  if (!code && view === "login") return loginView();
+  if (!code && view === "history") return historyView();
+  if (!code) {
+    app.innerHTML = `<div class="hero"><div class="e">${heroEm()}</div><h1>Campus Hide & Seek</h1><p class="mu">The real-life game for your university friends</p></div>
+    <div class="card"><h2>Who are you?</h2>${auth ? `<p class="mu" style="margin:0 0 4px;font-size:13px">👤 ${esc(auth.email)}</p>` : ""}<div class="row" style="border:0;padding:0 0 4px"><button class="alt sm" onclick="showHistory()">📜 My history</button>${auth ? `<button class="alt sm" onclick="logout()">Log out</button>` : FIREBASE_API_KEY ? `<button class="alt sm" onclick="view='login';render()">🔐 Login</button>` : ""}</div><input id="name" placeholder="Your name" value="${esc(me.name)}" maxlength="16">
+    <div class="av">${AVS.map(a => `<span class="${a === me.av ? "on" : ""}" onclick="pickAv('${a}')">${a}</span>`).join("")}</div>
+    <button onclick="join('',true)">➕ Create a room</button>
+    <input id="rc" placeholder="Room code (e.g. KQXA)" maxlength="4" style="text-transform:uppercase;text-align:center">
+    <button class="alt" onclick="join($('#rc').value,false)">🔑 Join a room</button><div class="msg err">${esc(msg)}</div></div>
+    <div class="card"><h2>How to play</h2><div class="steps">
+    <div class="step"><b>1️⃣</b><span>Friends join one room. Host starts the game.</span></div>
+    <div class="step"><b>2️⃣</b><span>Phones secretly pick <b>hiders</b> and <b>seekers</b>.</span></div>
+    <div class="step"><b>3️⃣</b><span>Hiders hide on campus. Seekers search.</span></div>
+    <div class="step"><b>4️⃣</b><span>Found someone? Scan their QR code to prove it!</span></div></div></div>
+    <div class="card"><h2>📊 Your stats</h2><div class="stats"><div><b>${st0.g}</b><span class="mu">Games</span></div><div><b>${st0.f}</b><span class="mu">Found</span></div><div><b>${st0.w}</b><span class="mu">Wins</span></div></div><p class="mu c" style="margin:10px 0 0">${badgeLine()}</p></div>
+    ${FIREBASE_URL ? "" : '<p class="mu c">⚠️ DEMO MODE: other phones can NOT join your room. Add your Firebase URL in the code (FIREBASE_URL) so anyone can join with the room code.</p>'}
+    <div class="c" style="margin-top:18px"><button class="alt sm" style="opacity:.7;font-size:12px;padding:6px 12px" onclick="toggleFx()">✨ 3D effects: ${fx ? "On" : "Off"}</button> <button class="alt sm" style="opacity:.7;font-size:12px;padding:6px 12px" onclick="location.hash='admin'">🛡️ Admin</button></div>`;
+    return;
+  }
+  if (!room) { app.innerHTML = "<p class='mu c'>Loading…</p>"; return; }
+  const s = stage(), mp = (room.players || {})[me.id] || {}, list = players();
+  const head = `<div class="row" style="border:0"><h1>${heroEm()} Hide & Seek</h1><button class="alt sm" onclick="location.reload()">Leave</button></div>`;
+
+  if (s === "lobby") {
+    const host = room.host === me.id;
+    app.innerHTML = head + `<div class="card c"><p class="mu" style="margin:0">Room code</p><div class="room">${esc(code)}</div><button class="alt" onclick="share()">📤 Invite friends</button><div class="msg">${esc(msg)}</div></div>
+    <div class="card"><h2>Players (${list.length})</h2>` + list.map(p => `<div class="row"><span class="pl"><i>${avb(p)}</i>${esc(p.n)}</span>${p.id === room.host ? '<span class="tag">host</span>' : ""}</div>`).join("") + `</div>` +
+    (room.host === "admin" ? `<p class="mu c">⏳ Waiting for the admin to start the game…</p>` : host ? `<div class="card"><h2>⚙️ Game settings</h2><p class="mu" style="margin:0">Game Mode</p><select onchange="setCfg('mode',this.value)"><option value="infection" selected>Infection (found hiders become seekers)</option><option value="classic">Classic (found hiders are out)</option></select>
+      <p class="mu" style="margin:0">Hiding time</p>
+      <select onchange="setCfg('hs',this.value)"><option value="60">1 minute</option><option value="90" selected>1.5 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option></select>
+      <p class="mu" style="margin:0">Seeking time</p><select onchange="setCfg('sm',this.value)"><option value="5">5 minutes</option><option value="10" selected>10 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option></select>
+      <p class="mu" style="margin:0">Number of seekers <span style="font-size:12px">(everyone else hides)</span></p><select onchange="setCfg('ns',this.value)"><option value="1" selected>1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></div>
+      <button onclick="startGame()" ${list.length < 2 ? "disabled" : ""}>🚀 Start game ${list.length < 2 ? "(need 2+ players)" : ""}</button>` : `<p class="mu c">⏳ Waiting for the host to start…</p>`) + feed();
+    return;
+  }
+  if (s === "over") {
+    const hs = list.filter(p => p.r === "h"), left = hs.filter(p => !p.f), mvp = [...list].sort((a, b) => score(b) - score(a))[0];
+    app.innerHTML = head + `<div class="card c"><div style="font-size:70px">${left.length ? "🏆" : "🔍"}</div><div class="big">${left.length ? "Hiders win!" : "Seekers win!"}</div>
+    <p class="mu">${mode() === "classic" ? "⚔️ Classic mode" : "🦠 Infection mode"}</p><p class="mu">${left.length ? "Still hidden: " + left.map(p => esc(p.a + " " + p.n)).join(", ") : "Every hider was found."}</p>
+    ${mvp && score(mvp) ? `<p>⭐ MVP: <b>${esc(mvp.a || "")}${badge(mvp.w)} ${esc(mvp.n)}</b> (${score(mvp)} pts)</p>` : ""}</div>` + board(list) + feed() + `<div class="card c"><div style="font-size:44px">🙏</div><h2 style="margin:6px 0">Thank you for playing!</h2><p class="mu" style="margin:0">Made with ❤️ by Nitish</p></div><div class="c">${room.host === me.id ? '<button class="sm" onclick="newRound()">🔁 Next round</button> ' : room.host === "admin" ? '<p class="mu">The admin can start the next round.</p>' : ""}<button class="alt sm" onclick="location.reload()">Leave</button></div>`;
+    return;
+  }
+  const seeker = isSeeker(mp), end = s === "hide" ? room.hideEnds : room.endsAt, hid = list.filter(p => p.r === "h" && !p.f);
+  if (revealed !== code && s === "hide") {
+    revealed = code;
+    const o = document.createElement("div"); o.id = "ov";
+    o.innerHTML = `<div class="e">${seeker ? "🔍" : "🙈"}</div><b>You are a ${seeker ? "SEEKER" : "HIDER"}</b><p class="mu">${seeker ? "Wait for the hiding time to end" : "Go hide somewhere safe!"}</p>`;
+    document.body.appendChild(o); beep(520); setTimeout(() => o.remove(), 2800);
+  }
+  let body = `<div class="role ${seeker ? "s" : "h"}">${isOut(mp) ? (mp.pf ? "📸 Caught by photo proof (−" + PHOTO_PENALTY + " pts). " : "") + "You were found! You're out 👻 Spectating" : seeker ? (mp.f ? (mp.pf ? "📸 Caught by photo proof (−" + PHOTO_PENALTY + " pts). " : "") + "You were found! You're a seeker now 🔍" : "You are a SEEKER 🔍") : "You are a HIDER 🙈"}</div>
+  <div class="c" style="margin-top:8px"><span class="tag">${mode() === "classic" ? "⚔️ Classic: found = out" : "🦠 Infection: found = seeker"}</span></div>
+  <div class="card"><p class="mu c" style="margin:0">${s === "hide" ? "⏳ Hiding time left" : "⏱️ Game time left"}</p><div class="big" id="timer">${fmt(end - Date.now())}</div><div class="bar"><div id="pb" style="width:0"></div></div>
+  <div class="stats" style="margin-top:12px"><div><b>${hid.length}</b><span class="mu">Hiders left</span></div><div><b>${list.length}</b><span class="mu">Players</span></div><div><b>${score(mp)}</b><span class="mu">Your points</span></div></div></div>`;
+  body += claimCards();
+  if (isOut(mp)) {
+    body += `<div class="card c"><div style="font-size:50px">👻</div><p>You're out of this round. Watch the scoreboard and the live feed below!</p></div>`;
+  } else if (!seeker) {
+    const sl = slot(), c = codeFor(me.id, sl), q = qrcode(0, "M"); q.addData(`HS|${me.id}|${c}`); q.make();
+    body += `<div class="card"><p class="mu" style="margin-top:0">${s === "hide" ? "Go hide now! Then wait quietly." : "Stay hidden. When a seeker finds you, show them this."}</p>
+    <div id="qr">${q.createSvgTag(5, 0)}</div><div class="code" id="qcode" data-k="${code + sl}">${c}</div>
+    <p class="mu c" style="margin-bottom:0">Changes every 20 seconds</p>${s === "seek" ? radarHtml() : `<p class="mu c" style="font-size:13px;margin:8px 0 0">${gpsLine(true)}</p>`}<div class="tip">💡 ${TIPS[hash(me.id) % 2 === 0 ? 0 : 2]}</div></div>`;
+  } else if (s === "hide") {
+    body += `<div class="card c"><div style="font-size:50px">🙈</div><p>Hiders are hiding. Close your eyes and wait for the timer!</p><div class="tip">💡 ${TIPS[1]}</div></div>`;
+  } else {
+    body += `<div class="card"><h2>🔍 Find a hider</h2><button class="alt" id="sonar" onclick="sonarPing()" ${sonarLeft(mp) > 0 ? "disabled" : ""}>${sonarLeft(mp) > 0 ? "📡 Sonar ready in " + fmt(sonarLeft(mp)) : "📡 Sonar Ping (every 5 min): show hider location"}</button><div id="sres">${sonarHtml()}</div>${radarHtml()}` +
+      (scanning ? `<video id="vid" playsinline muted></video><div class="msg err" id="smsg"></div><button class="alt" onclick="stopScan();render()">Cancel</button>` : `<button onclick="startScan()">📷 Scan hider's QR</button>`) +
+      (hid.length ? `<p class="mu">Camera not working? Type the code:</p><div class="two"><select id="pick">${hid.map(p => `<option value="${p.id}">${esc(p.a || "")} ${esc(p.n)}</option>`).join("")}</select>
+      <input id="mcode" inputmode="numeric" maxlength="4" placeholder="4-digit code"></div><button class="alt" onclick="manual()">Submit code</button>` : "") + photoBtn() + `<div class="tip">💡 ${TIPS[3]}</div></div>`;
+  }
+  body += `<div class="msg ${msg.startsWith("❌") ? "err" : ""}">${esc(msg)}</div>` + board(list) + feed();
+  app.innerHTML = head + body; tick();
+}
+/* ---------- 3D floating background (off during play to save battery) ---------- */
+function toggleFx() { fx = !fx; localStorage.hs_fx = fx ? "1" : "0"; render(); }
+function initFx() {
+  if (typeof THREE === "undefined" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cv = document.createElement("canvas"); cv.id = "fx"; document.body.prepend(cv);
+  let rd; try { rd = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true }); } catch (e) { cv.remove(); return; }
+  rd.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(55, 1, .1, 100); cam.position.z = 14;
+  sc.add(new THREE.AmbientLight(0x8890ff, .7));
+  const dl = new THREE.DirectionalLight(0xffffff, 1.1); dl.position.set(5, 8, 10); sc.add(dl);
+  const pl = new THREE.PointLight(0x7c5cff, 1.4, 40); pl.position.set(-6, -4, 6); sc.add(pl);
+  const cols = [0x7c5cff, 0x5a8bff, 0x2ecc8f, 0xff5d73, 0xffb84d];
+  const geos = [new THREE.IcosahedronGeometry(1, 0), new THREE.OctahedronGeometry(1), new THREE.TorusGeometry(.9, .3, 12, 24), new THREE.BoxGeometry(1.3, 1.3, 1.3)];
+  const items = [];
+  for (let i = 0; i < 16; i++) {
+    const m = new THREE.Mesh(geos[i % 4], new THREE.MeshStandardMaterial({ color: cols[i % 5], roughness: .35, metalness: .3, flatShading: true, transparent: true, opacity: .85 }));
+    m.position.set((Math.random() - .5) * 26, (Math.random() - .5) * 30, -Math.random() * 12 - 2);
+    m.scale.setScalar(.5 + Math.random() * .9);
+    m.userData = { rx: (Math.random() - .5) * .01, ry: (Math.random() - .5) * .012, fy: Math.random() * 6, sp: .3 + Math.random() * .5, y0: m.position.y };
+    sc.add(m); items.push(m);
+  }
+  let px = 0, py = 0;
+  addEventListener("pointermove", e => { px = e.clientX / innerWidth - .5; py = e.clientY / innerHeight - .5; });
+  const resize = () => { rd.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); };
+  addEventListener("resize", resize); resize();
+  const loop = t => {
+    requestAnimationFrame(loop);
+    const off = !fx || document.hidden || (room && room.phase === "play");
+    cv.style.display = off ? "none" : "block"; if (off) return;
+    items.forEach(m => { const u = m.userData; m.rotation.x += u.rx; m.rotation.y += u.ry; m.position.y = u.y0 + Math.sin(t / 1000 * u.sp + u.fy) * .8; });
+    cam.position.x += (px * 3 - cam.position.x) * .04; cam.position.y += (-py * 3 - cam.position.y) * .04; cam.lookAt(0, 0, 0);
+    rd.render(sc, cam);
+  };
+  loop(0);
+}
+if (auth) loadProfile().then(() => render());
+initFx();
+render();
+if (!adminOn) {
+  const sp = document.createElement("div"); sp.id = "sp";
+  sp.innerHTML = `<div class="e">${heroEm()}</div><h1 style="font-size:30px">Welcome to<br>Campus Hide & Seek</h1><p class="mu">Hide. Seek. Have fun on campus!</p><p class="mu" style="font-size:14px">Tap anywhere to start</p><p class="mu" style="font-size:13px">by Nitish</p>`;
+  sp.onclick = () => sp.remove(); document.body.appendChild(sp); setTimeout(() => sp.remove(), 3500);
+}
+</script>
+</body>
+</html>
